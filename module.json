@@ -2,7 +2,7 @@
   "id": "stylish-inventory-library",
   "title": "Stylish Shop Inventory Library",
   "description": "GM inventory presets using your own D&D 5e items.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "compatibility": {
     "minimum": "14",
     "verified": "14"
