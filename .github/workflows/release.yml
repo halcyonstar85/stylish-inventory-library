@@ -1,0 +1,36 @@
+name: Publish Foundry module
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: write
+concurrency:
+  group: foundry-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate and package
+        run: |
+          node --check main.mjs
+          node --check catalog.mjs
+          node --input-type=module -e "import {shops,tiers} from './catalog.mjs'; if(Object.keys(shops).length!==18||tiers.length!==4) process.exit(1)"
+          VERSION=$(node -p "require('./module.json').version")
+          TAG="v$VERSION"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "$TAG" ]; then exit 1; fi
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          mkdir -p dist/stylish-inventory-library
+          cp module.json main.mjs catalog.mjs style.css README.md dist/stylish-inventory-library/
+          (cd dist && zip -r stylish-inventory-library.zip stylish-inventory-library)
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" module.json dist/stylish-inventory-library.zip --target "$GITHUB_SHA" --title "$TAG" --generate-notes
